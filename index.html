@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBudget AI - ניהול תקציב חכם</title>
+    <!-- Fonts: Rubik for Hebrew -->
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons (Phosphor Icons) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Loading Screen with Animation -->
+    <div id="app-loading-screen" class="loading-overlay">
+        <div class="loading-content">
+            <div class="coin-animation">
+                <div class="coin">💰</div>
+            </div>
+            <p>מארגן את הכספים שלך...</p>
+        </div>
+    </div>
+
+    <div class="app-container">
+
+        <!-- Header with Greeting & Date -->
+        <header class="app-header">
+            <div class="header-right">
+                <div class="logo">
+                    <i class="ph-fill ph-wallet"></i>
+                    <h1>SmartBudget AI</h1>
+                </div>
+                <div class="header-info">
+                    <h2 id="greeting-msg" class="greeting">שלום!</h2>
+                    <span id="current-date" class="date-display"></span>
+                </div>
+            </div>
+            <div class="header-left">
+                <button id="summary-btn" class="btn-outline">
+                    <i class="ph ph-chart-bar"></i> סיכום חודש
+                </button>
+                <button id="export-btn" class="btn-outline">
+                    <i class="ph ph-file-xls"></i> ייצוא לאקסל
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-grid">
+
+            <!-- Right Column -->
+            <section class="action-panel">
+
+                <!-- Expense Input Card -->
+                <div class="card input-card">
+                    <div class="card-header">
+                        <i class="ph-duotone ph-currency-circle-dollar icon-lg"></i>
+                        <h3>הוסף הוצאה חדשה</h3>
+                    </div>
+                    <div class="input-wrapper">
+                        <textarea id="expense-input"
+                            placeholder="לדוגמה: 'קניתי טלוויזיה חדשה ב 2000' או 'שילמתי חשבון חשמל 400'"
+                            rows="2"></textarea>
+                    </div>
+
+                    <!-- DUAL INPUT BUTTONS -->
+                    <div class="input-actions">
+                        <button id="analyze-btn" class="btn-primary">
+                            <i class="ph ph-paper-plane-right"></i>
+                            <span id="btn-text">הכנס הוצאה</span>
+                            <span id="btn-spinner" class="spinner-small hidden"></span>
+                        </button>
+
+                        <button id="import-btn" class="btn-secondary-action">
+                            <i class="ph ph-credit-card"></i>
+                            <span>יבוא מהכרטיס</span>
+                            <span id="import-spinner" class="spinner-small hidden"></span>
+                        </button>
+                    </div>
+
+                    <!-- AI Insight Result -->
+                    <div id="ai-insight-box" class="insight-box hidden">
+                        <i class="ph-fill ph-sparkle"></i>
+                        <p id="ai-insight-text"></p>
+                    </div>
+                </div>
+
+                <!-- Motivation & Budget Status -->
+                <div class="card motivation-card">
+                    <div class="card-header">
+                        <i class="ph-duotone ph-chart-line-up icon-lg"></i>
+                        <h3>מצב התקציב</h3>
+                    </div>
+
+                    <div class="budget-stats">
+                        <div class="stat-item">
+                            <span class="label">חודש שעבר</span>
+                            <span class="value" id="last-month-spent">₪1,850</span>
+                        </div>
+                        <div class="stat-item highlight">
+                            <span class="label">החודש הזה</span>
+                            <span class="value" id="total-spent">₪0</span>
+                        </div>
+                    </div>
+
+                    <div id="motivation-box" class="motivation-msg">
+                        <!-- Injected by JS -->
+                        אתה יכול לחסוך יותר החודש!
+                    </div>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="card transactions-card">
+                    <div class="card-header">
+                        <i class="ph-duotone ph-list-dashes icon-lg"></i>
+                        <h3>תנועות אחרונות</h3>
+                    </div>
+                    <ul id="transaction-list" class="transaction-list">
+                        <!-- Items injected by JS -->
+                        <li class="empty-state">אין תנועות עדיין.</li>
+                    </ul>
+                </div>
+
+            </section>
+
+            <!-- Left Column -->
+            <section class="visuals-panel">
+
+                <!-- Pie Chart -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <i class="ph-duotone ph-chart-pie-slice icon-lg"></i>
+                        <h3>פילוח לפי קטגוריות</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Trend Chart -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <i class="ph-duotone ph-trend-up icon-lg"></i>
+                        <h3>מגמה חודשית</h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- Edit Category Modal -->
+    <div id="edit-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>ערוך קטגוריה</h3>
+                <button id="close-edit-modal-btn" class="close-btn"><i class="ph ph-x"></i></button>
+            </div>
+            <p class="modal-subtitle">תקן את הסיווג האוטומטי במידת הצורך.</p>
+
+            <select id="edit-category-select">
+                <option value="מזון">מזון</option>
+                <option value="אופנה">אופנה וביגוד</option>
+                <option value="חשמל">מוצרי חשמל ואלקטרוניקה</option>
+                <option value="חוגים">חוגים ותחביבים</option>
+                <option value="חשבונות">חשבונות (מים, ארנונה, חשמל)</option>
+                <option value="בילויים">בילויים ותרבות</option>
+                <option value="רהיטים">רהיטים ועיצוב</option>
+                <option value="אחר">אחר</option>
+            </select>
+
+            <div class="modal-actions">
+                <button id="save-edit-btn" class="btn-primary">שמור שינויים</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Summary Modal -->
+    <div id="summary-modal" class="modal hidden">
+        <div class="modal-content large-modal">
+            <div class="modal-header">
+                <h3>סיכום חודשי - דירוג הוצאות</h3>
+                <button id="close-summary-modal-btn" class="close-btn"><i class="ph ph-x"></i></button>
+            </div>
+
+            <div class="summary-table-container">
+                <table id="summary-table">
+                    <thead>
+                        <tr>
+                            <th>קטגוריה</th>
+                            <th>סה"כ הוצאות</th>
+                            <th>אחוז מהתקציב</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-table-body">
+                        <!-- Rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="summary-insights">
+                <h4>💡 תובנות לשיפור:</h4>
+                <p id="summary-insight-text">הנתונים מתעדכנים...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
